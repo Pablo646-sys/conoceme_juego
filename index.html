@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué tanto me conoces?</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:#1f4fd1; color:#14142b;
+         font-family:"Trebuchet MS", system-ui, sans-serif; }
+  main { max-width:460px; margin:auto; padding:24px 16px; }
+  h1 { color:#fff; font-size:2.2rem; line-height:1.05; margin:0 0 20px; }
+  .carta { background:#fff; border-radius:22px; padding:22px; margin-bottom:16px;
+           border:4px solid #14142b; box-shadow:8px 8px 0 #14142b; }
+  .pregunta { font-size:1.7rem; font-weight:bold; min-height:140px; }
+  .incomoda { background:#ffd23f; }
+  input, select, button { font:inherit; font-size:1.05rem; width:100%; padding:13px;
+           border-radius:12px; border:3px solid #14142b; margin-top:10px; }
+  button { background:#14142b; color:#fff; cursor:pointer; font-weight:bold; }
+  button.claro { background:#fff; color:#14142b; }
+  button:focus-visible, input:focus-visible { outline:4px solid #ff5c8a; }
+  .oculto { display:none; }
+  li { margin:6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>¿Qué tanto me conoces?</h1>
+
+  <section id="inicio">
+    <div class="carta">
+      <label for="nombre">Agrega de 2 a 10 jugadores</label>
+      <input id="nombre" maxlength="20" placeholder="Nombre">
+      <button class="claro" id="agregar">Agregar jugador</button>
+      <ul id="lista"></ul>
+      <label for="tipo">Tipo de preguntas</label>
+      <select id="tipo">
+        <option value="todas">Mezcladas</option>
+        <option value="basica">Solo básicas</option>
+        <option value="incomoda">Solo incómodas</option>
+      </select>
+      <label for="total">Cartas por jugador</label>
+      <select id="total"><option>3</option><option selected>5</option><option>8</option></select>
+      <button id="empezar">Empezar juego</button>
+    </div>
+  </section>
+
+  <section id="juego" class="oculto">
+    <div class="carta" id="carta">
+      <p id="turno"></p>
+      <p class="pregunta" id="pregunta"></p>
+      <button class="claro" id="cambiar">Cambiar pregunta</button>
+    </div>
+    <div class="carta">
+      <strong>¿Quién se la supo? Esa persona se queda la carta.</strong>
+      <div id="opciones"></div>
+    </div>
+  </section>
+
+  <section id="final" class="oculto">
+    <div class="carta">
+      <h2 id="ganador"></h2>
+      <ol id="tabla"></ol>
+      <button id="otra">Jugar otra vez</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// ===== PREGUNTAS: agrega o cambia las que quieras =====
+const BASICAS = [
+ "¿Cuál es mi prenda favorita?", "¿Cuál es mi comida favorita?", "¿Cuál es mi color favorito?",
+ "¿Qué día es mi cumpleaños?", "¿Cuál es mi canción del momento?", "¿Qué película he visto mil veces?",
+ "¿Qué comida no soporto?", "¿Qué animal me da miedo?", "¿A qué lugar me muero por viajar?",
+ "¿Cuál es mi bebida favorita?", "¿Qué pido siempre en los tacos?", "¿Cuál era mi materia favorita?",
+ "¿Cuál es mi serie favorita?", "¿Qué hago cuando tengo un día libre?", "¿Cuál es mi emoji más usado?",
+ "¿Cuál es mi dulce o botana favorita?", "¿Qué quería ser de niño o niña?", "¿Prefiero playa, bosque o ciudad?",
+ "¿Cuál es mi artista favorito?", "¿A qué hora me suelo dormir?"
+];
+const INCOMODAS = [
+ "¿Cuál ha sido mi momento más vergonzoso?", "¿Qué es lo que más me molesta de este grupo?",
+ "¿Cuál es la peor mentira que les he contado?", "¿Quién fue mi crush más raro?",
+ "¿Cuál es mi manía más extraña?", "¿Por qué fue la última vez que lloré?",
+ "¿Qué me da pena admitir que me gusta?", "¿Cuál ha sido mi peor cita?",
+ "¿A quién del grupo le contaría un secreto primero?", "¿Qué es lo que más me da inseguridad contar en broma?",
+ "¿Qué excusa uso cuando no quiero salir?", "¿Cuál ha sido mi peor corte de pelo?",
+ "¿A quién he stalkeado en redes y no debía?", "¿Cuál es mi defecto más evidente?",
+ "¿Qué apodo me da más vergüenza?"
+];
+
+const $ = id => document.getElementById(id);
+let jugadores = [], mazo = [], turno = 0, jugadas = 0, maximo = 0, actual;
+
+function mostrar(seccion) {
+  ["inicio","juego","final"].forEach(s => $(s).classList.toggle("oculto", s !== seccion));
+}
+function revolver(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function crear(etiqueta, texto, padre) {
+  const e = document.createElement(etiqueta);
+  e.textContent = texto;
+  padre.appendChild(e);
+  return e;
+}
+function agregar() {
+  const n = $("nombre").value.trim();
+  if (!n || jugadores.length >= 10 || jugadores.some(j => j.nombre === n)) return;
+  jugadores.push({ nombre: n, cartas: 0 });
+  crear("li", n, $("lista"));
+  $("nombre").value = "";
+  $("nombre").focus();
+}
+function nuevoMazo() {
+  const t = $("tipo").value;
+  const b = BASICAS.map(q => ({ q, inc: false }));
+  const i = INCOMODAS.map(q => ({ q, inc: true }));
+  return revolver(t === "basica" ? b : t === "incomoda" ? i : b.concat(i));
+}
+function sacarCarta() {
+  if (!mazo.length) mazo = nuevoMazo();
+  actual = mazo.pop();
+  $("pregunta").textContent = actual.q;
+  $("carta").classList.toggle("incomoda", actual.inc);
+}
+function ronda() {
+  const protagonista = jugadores[turno % jugadores.length];
+  $("turno").textContent = `Carta ${jugadas + 1} de ${maximo}. Pregunta sobre ${protagonista.nombre}:`;
+  sacarCarta();
+  $("opciones").innerHTML = "";
+  jugadores.forEach(j => {
+    if (j !== protagonista)
+      crear("button", `${j.nombre} (${j.cartas})`, $("opciones")).onclick = () => siguiente(j);
+  });
+  const nadie = crear("button", "Nadie se la supo", $("opciones"));
+  nadie.className = "claro";
+  nadie.onclick = () => siguiente(null);
+}
+function siguiente(quien) {
+  if (quien) quien.cartas++;
+  turno++; jugadas++;
+  jugadas < maximo ? ronda() : terminar();
+}
+function terminar() {
+  const orden = [...jugadores].sort((a, b) => b.cartas - a.cartas);
+  const top = orden.filter(j => j.cartas === orden[0].cartas).map(j => j.nombre);
+  $("ganador").textContent = top.length > 1 ? `Empate: ${top.join(" y ")}` : `¡Ganó ${top[0]}!`;
+  $("tabla").innerHTML = "";
+  orden.forEach(j => crear("li", `${j.nombre}: ${j.cartas} cartas`, $("tabla")));
+  mostrar("final");
+}
+
+$("agregar").onclick = agregar;
+$("nombre").onkeydown = e => { if (e.key === "Enter") agregar(); };
+$("cambiar").onclick = sacarCarta;
+$("empezar").onclick = () => {
+  if (jugadores.length < 2) return alert("Agrega al menos 2 jugadores.");
+  jugadores.forEach(j => j.cartas = 0);
+  turno = jugadas = 0;
+  maximo = jugadores.length * Number($("total").value);
+  mazo = nuevoMazo();
+  mostrar("juego");
+  ronda();
+};
+$("otra").onclick = () => mostrar("inicio");
+</script>
+</body>
+</html>
