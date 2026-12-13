@@ -4,24 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>¿Qué tanto me conoces?</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; }
-  * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; background:#1f4fd1; color:#14142b;
-         font-family:"Trebuchet MS", system-ui, sans-serif; }
+  :root { color-scheme: dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:#fff; font:600 1rem "Nunito",sans-serif;
+         background:#35106b radial-gradient(#ffffff1c 2px, transparent 2px) 0 0/26px 26px; }
   main { max-width:460px; margin:auto; padding:24px 16px; }
-  h1 { color:#fff; font-size:2.2rem; line-height:1.05; margin:0 0 20px; }
-  .carta { background:#fff; border-radius:22px; padding:22px; margin-bottom:16px;
-           border:4px solid #14142b; box-shadow:8px 8px 0 #14142b; }
-  .pregunta { font-size:1.7rem; font-weight:bold; min-height:140px; }
-  .incomoda { background:#ffd23f; }
-  input, select, button { font:inherit; font-size:1.05rem; width:100%; padding:13px;
-           border-radius:12px; border:3px solid #14142b; margin-top:10px; }
-  button { background:#14142b; color:#fff; cursor:pointer; font-weight:bold; }
-  button.claro { background:#fff; color:#14142b; }
-  button:focus-visible, input:focus-visible { outline:4px solid #ff5c8a; }
+  h1 { font:2.8rem/1 "Bagel Fat One",cursive; text-align:center; color:#ffd23f;
+       text-shadow:4px 4px 0 #ff4f8b; transform:rotate(-3deg); margin:6px 0 26px; }
+  input,select,button { width:100%; font:800 1.05rem "Nunito",sans-serif; padding:14px;
+       border-radius:16px; border:3px solid #1b0838; margin-top:10px; }
+  button { background:#ff4f8b; color:#1b0838; box-shadow:0 5px 0 #1b0838; cursor:pointer; }
+  button:active { transform:translateY(4px); box-shadow:0 1px 0 #1b0838; }
+  button.alt { background:#46e0c4; }
+  .carta { background:#fff; color:#1b0838; border:5px solid #1b0838; border-radius:28px;
+       padding:26px 20px; text-align:center; box-shadow:10px 10px 0 #ff4f8b; margin-bottom:22px; }
+  .carta.incomoda { background:#ffd23f; }
+  .entra { animation:voltear .45s ease-out; }
+  @keyframes voltear { from { transform:rotateY(90deg); } }
+  @media (prefers-reduced-motion:reduce) { .entra { animation:none; } }
+  #pregunta { font:1.8rem/1.2 "Bagel Fat One",cursive; min-height:130px; }
+  #codigo { font:2rem "Bagel Fat One",cursive; letter-spacing:6px; color:#46e0c4; }
+  .fila { display:flex; justify-content:space-between; background:#ffffff1f;
+       border-radius:14px; padding:11px 16px; margin-top:8px; font-weight:800; }
   .oculto { display:none; }
-  li { margin:6px 0; }
 </style>
 </head>
 <body>
@@ -29,145 +36,209 @@
   <h1>¿Qué tanto me conoces?</h1>
 
   <section id="inicio">
-    <div class="carta">
-      <label for="nombre">Agrega de 2 a 10 jugadores</label>
-      <input id="nombre" maxlength="20" placeholder="Nombre">
-      <button class="claro" id="agregar">Agregar jugador</button>
-      <ul id="lista"></ul>
-      <label for="tipo">Tipo de preguntas</label>
-      <select id="tipo">
-        <option value="todas">Mezcladas</option>
-        <option value="basica">Solo básicas</option>
-        <option value="incomoda">Solo incómodas</option>
-      </select>
-      <label for="total">Cartas por jugador</label>
-      <select id="total"><option>3</option><option selected>5</option><option>8</option></select>
-      <button id="empezar">Empezar juego</button>
-    </div>
+    <input id="nombre" maxlength="16" placeholder="Tu nombre">
+    <button id="crear">Crear sala</button>
+    <input id="clave" maxlength="4" placeholder="Código de sala">
+    <button class="alt" id="unirse">Unirme a la sala</button>
   </section>
 
-  <section id="juego" class="oculto">
-    <div class="carta" id="carta">
-      <p id="turno"></p>
-      <p class="pregunta" id="pregunta"></p>
-      <button class="claro" id="cambiar">Cambiar pregunta</button>
-    </div>
-    <div class="carta">
-      <strong>¿Quién se la supo? Esa persona se queda la carta.</strong>
-      <div id="opciones"></div>
-    </div>
-  </section>
+  <section id="sala" class="oculto">
+    <p>Código de la sala: <span id="codigo"></span></p>
 
-  <section id="final" class="oculto">
-    <div class="carta">
-      <h2 id="ganador"></h2>
-      <ol id="tabla"></ol>
-      <button id="otra">Jugar otra vez</button>
+    <div id="espera">
+      <div id="ajustes">
+        <select id="tipo">
+          <option value="todas">Preguntas mezcladas</option>
+          <option value="basica">Solo básicas</option>
+          <option value="incomoda">Solo incómodas</option>
+        </select>
+        <select id="porJugador">
+          <option value="3">3 cartas por jugador</option>
+          <option value="5" selected>5 cartas por jugador</option>
+          <option value="8">8 cartas por jugador</option>
+        </select>
+        <button id="empezar">Empezar juego</button>
+      </div>
+      <p id="aviso">Esperando a que el anfitrión empiece.</p>
     </div>
+
+    <div id="juego">
+      <div class="carta" id="carta">
+        <p id="turno"></p>
+        <p id="pregunta"></p>
+      </div>
+      <div id="controles">
+        <p>¿Quién se la supo? Toca su nombre.</p>
+        <div id="opciones"></div>
+        <button class="alt" id="cambiar">Cambiar pregunta</button>
+      </div>
+    </div>
+
+    <div class="carta" id="final"><h2 id="ganador"></h2><button id="otra">Jugar otra vez</button></div>
+
+    <h2>Marcador</h2>
+    <div id="marcador"></div>
   </section>
 </main>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-// ===== PREGUNTAS: agrega o cambia las que quieras =====
+// ===== PEGA AQUÍ LA CONFIGURACIÓN DE TU PROYECTO DE FIREBASE =====
+const firebaseConfig = {
+  apiKey: "AIzaSyBZtp43asai2UPKasjRsJz8Wdv2HKKQvBY",
+  authDomain: "quien-me-conoce-mas-571d2.firebaseapp.com",
+  databaseURL: "https://quien-me-conoce-mas-571d2-default-rtdb.firebaseio.com",
+  projectId: "quien-me-conoce-mas-571d2",
+  storageBucket: "quien-me-conoce-mas-571d2.firebasestorage.app",
+  messagingSenderId: "1052755132487",
+  appId: "1:1052755132487:web:beb3792d2fa436d86b3162"
+};
 const BASICAS = [
  "¿Cuál es mi prenda favorita?", "¿Cuál es mi comida favorita?", "¿Cuál es mi color favorito?",
  "¿Qué día es mi cumpleaños?", "¿Cuál es mi canción del momento?", "¿Qué película he visto mil veces?",
  "¿Qué comida no soporto?", "¿Qué animal me da miedo?", "¿A qué lugar me muero por viajar?",
- "¿Cuál es mi bebida favorita?", "¿Qué pido siempre en los tacos?", "¿Cuál era mi materia favorita?",
- "¿Cuál es mi serie favorita?", "¿Qué hago cuando tengo un día libre?", "¿Cuál es mi emoji más usado?",
- "¿Cuál es mi dulce o botana favorita?", "¿Qué quería ser de niño o niña?", "¿Prefiero playa, bosque o ciudad?",
- "¿Cuál es mi artista favorito?", "¿A qué hora me suelo dormir?"
+ "¿Cuál es mi bebida favorita?", "¿Qué pido siempre en los tacos?", "¿Cuál es mi serie favorita?",
+ "¿Cuál es mi emoji más usado?", "¿Prefiero playa, bosque o ciudad?", "¿A qué hora me suelo dormir?"
 ];
 const INCOMODAS = [
- "¿Cuál ha sido mi momento más vergonzoso?", "¿Qué es lo que más me molesta de este grupo?",
- "¿Cuál es la peor mentira que les he contado?", "¿Quién fue mi crush más raro?",
- "¿Cuál es mi manía más extraña?", "¿Por qué fue la última vez que lloré?",
- "¿Qué me da pena admitir que me gusta?", "¿Cuál ha sido mi peor cita?",
- "¿A quién del grupo le contaría un secreto primero?", "¿Qué es lo que más me da inseguridad contar en broma?",
- "¿Qué excusa uso cuando no quiero salir?", "¿Cuál ha sido mi peor corte de pelo?",
- "¿A quién he stalkeado en redes y no debía?", "¿Cuál es mi defecto más evidente?",
- "¿Qué apodo me da más vergüenza?"
+ "¿Con cuántas personas he estado?", "¿Cuál es mi manía más extraña?",
+ "¿A cuál de mis ex he querido más?", "¿Cuál ha sido mi peor corte de pelo?",
+ "¿Me han puesto el cuerno alguna vez?", "¿Qué excusa uso cuando no quiero salir?",
+ "¿Quién ha sido mi peor beso?", "¿Cuál ha sido mi momento más vergonzoso?",
+ "¿Alguna vez me gustó alguien de este grupo?", "¿Qué me da pena admitir que me gusta?",
+ "¿Todavía stalkeo a algún ex?", "¿Quién fue mi crush más raro?",
+ "¿Cuál es mi mayor red flag?", "¿Qué apodo me da más vergüenza?",
+ "¿He mandado mensajes a un ex estando en la peda?", "¿Cuál ha sido mi peor cita?",
+ "¿A qué edad di mi primer beso?", "¿A quién del grupo le contaría un secreto primero?",
+ "¿Con qué ex volvería si pudiera?", "¿Cuál es la peor mentira que les he contado?"
 ];
 
 const $ = id => document.getElementById(id);
-let jugadores = [], mazo = [], turno = 0, jugadas = 0, maximo = 0, actual;
+const ver = (id, si) => $(id).classList.toggle("oculto", !si);
+let db, ref, sala, anterior;
+let yo = sessionStorage.getItem("yo") || Math.random().toString(36).slice(2, 10);
+sessionStorage.setItem("yo", yo);
 
-function mostrar(seccion) {
-  ["inicio","juego","final"].forEach(s => $(s).classList.toggle("oculto", s !== seccion));
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+} catch (e) {
+  alert("Falta configurar Firebase en index.html");
 }
-function revolver(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+
+const lista = s => Object.entries(s.jugadores || {})
+  .map(([id, j]) => ({ id, ...j })).sort((a, b) => a.orden - b.orden);
+
+function nuevaPregunta(s) {
+  const todas = [...BASICAS.map(q => ({ q, inc:false })), ...INCOMODAS.map(q => ({ q, inc:true }))]
+    .filter(p => s.tipo === "todas" || p.inc === (s.tipo === "incomoda"));
+  let usadas = s.usadas || [];
+  let libres = todas.filter(p => !usadas.includes(p.q));
+  if (!libres.length) { libres = todas; usadas = []; }
+  const p = libres[Math.floor(Math.random() * libres.length)];
+  s.pregunta = p.q;
+  s.inc = p.inc;
+  s.usadas = [...usadas, p.q];
+}
+
+async function entrar(esNueva) {
+  const nombre = $("nombre").value.trim();
+  const codigo = esNueva
+    ? Math.random().toString(36).slice(2, 6).toUpperCase()
+    : $("clave").value.trim().toUpperCase();
+  if (!nombre || !/^[A-Z0-9]{4}$/.test(codigo)) return alert("Escribe tu nombre y un código válido.");
+  ref = db.ref("salas/" + codigo);
+  try {
+    if (esNueva) await ref.set({ anfitrion: yo, estado: "espera" });
+    else if (!(await ref.get()).exists()) return alert("Esa sala no existe.");
+    const r = await ref.child("jugadores").transaction(j => {
+      j = j || {};
+      if (!j[yo] && Object.keys(j).length >= 10) return;
+      j[yo] = j[yo] || { nombre, cartas: 0, orden: Date.now() };
+      return j;
+    });
+    if (!r.committed) return alert("La sala está llena.");
+  } catch (e) {
+    return alert("No se pudo conectar. Revisa las reglas de Firebase.");
   }
-  return a;
+  $("codigo").textContent = codigo;
+  ver("inicio", false); ver("sala", true);
+  ref.on("value", foto => { sala = foto.val(); if (sala) pintar(); });
 }
-function crear(etiqueta, texto, padre) {
-  const e = document.createElement(etiqueta);
+
+function crear(tag, texto, padre, clase) {
+  const e = document.createElement(tag);
   e.textContent = texto;
+  e.className = clase || "";
   padre.appendChild(e);
   return e;
 }
-function agregar() {
-  const n = $("nombre").value.trim();
-  if (!n || jugadores.length >= 10 || jugadores.some(j => j.nombre === n)) return;
-  jugadores.push({ nombre: n, cartas: 0 });
-  crear("li", n, $("lista"));
-  $("nombre").value = "";
-  $("nombre").focus();
-}
-function nuevoMazo() {
-  const t = $("tipo").value;
-  const b = BASICAS.map(q => ({ q, inc: false }));
-  const i = INCOMODAS.map(q => ({ q, inc: true }));
-  return revolver(t === "basica" ? b : t === "incomoda" ? i : b.concat(i));
-}
-function sacarCarta() {
-  if (!mazo.length) mazo = nuevoMazo();
-  actual = mazo.pop();
-  $("pregunta").textContent = actual.q;
-  $("carta").classList.toggle("incomoda", actual.inc);
-}
-function ronda() {
-  const protagonista = jugadores[turno % jugadores.length];
-  $("turno").textContent = `Carta ${jugadas + 1} de ${maximo}. Pregunta sobre ${protagonista.nombre}:`;
-  sacarCarta();
-  $("opciones").innerHTML = "";
-  jugadores.forEach(j => {
-    if (j !== protagonista)
-      crear("button", `${j.nombre} (${j.cartas})`, $("opciones")).onclick = () => siguiente(j);
+
+function pintar() {
+  const js = lista(sala), jefe = sala.anfitrion === yo;
+  ver("espera", sala.estado === "espera");
+  ver("juego", sala.estado === "juego");
+  ver("final", sala.estado === "final");
+  ver("ajustes", jefe); ver("aviso", !jefe); ver("otra", jefe);
+
+  $("marcador").innerHTML = "";
+  const orden = [...js].sort((a, b) => b.cartas - a.cartas);
+  orden.forEach(j => {
+    const fila = crear("div", "", $("marcador"), "fila");
+    crear("span", j.nombre + (j.id === yo ? " (tú)" : ""), fila);
+    crear("span", j.cartas + " 🃏", fila);
   });
-  const nadie = crear("button", "Nadie se la supo", $("opciones"));
-  nadie.className = "claro";
-  nadie.onclick = () => siguiente(null);
-}
-function siguiente(quien) {
-  if (quien) quien.cartas++;
-  turno++; jugadas++;
-  jugadas < maximo ? ronda() : terminar();
-}
-function terminar() {
-  const orden = [...jugadores].sort((a, b) => b.cartas - a.cartas);
-  const top = orden.filter(j => j.cartas === orden[0].cartas).map(j => j.nombre);
-  $("ganador").textContent = top.length > 1 ? `Empate: ${top.join(" y ")}` : `¡Ganó ${top[0]}!`;
-  $("tabla").innerHTML = "";
-  orden.forEach(j => crear("li", `${j.nombre}: ${j.cartas} cartas`, $("tabla")));
-  mostrar("final");
+
+  if (sala.estado === "juego") {
+    const p = js[sala.turno % js.length];
+    $("turno").textContent = `Carta ${sala.turno + 1} de ${sala.total}. Sobre ${p.id === yo ? "ti" : p.nombre}`;
+    $("pregunta").textContent = sala.pregunta;
+    $("carta").className = "carta" + (sala.inc ? " incomoda" : "");
+    if (anterior !== sala.pregunta) { void $("carta").offsetWidth; $("carta").classList.add("entra"); }
+    anterior = sala.pregunta;
+    ver("controles", p.id === yo || jefe);
+    $("opciones").innerHTML = "";
+    const turno = sala.turno;
+    js.filter(j => j.id !== p.id).forEach(j =>
+      crear("button", j.nombre, $("opciones")).onclick = () => dar(j.id, turno));
+    crear("button", "Nadie se la supo", $("opciones"), "alt").onclick = () => dar(null, turno);
+  }
+  if (sala.estado === "final") {
+    const top = orden.filter(j => j.cartas === orden[0].cartas).map(j => j.nombre);
+    $("ganador").textContent = top.length > 1 ? "Empate: " + top.join(" y ") : "🏆 Ganó " + top[0];
+  }
 }
 
-$("agregar").onclick = agregar;
-$("nombre").onkeydown = e => { if (e.key === "Enter") agregar(); };
-$("cambiar").onclick = sacarCarta;
+function dar(id, turno) {
+  ref.transaction(s => {
+    if (!s) return s;
+    if (s.estado !== "juego" || s.turno !== turno) return;
+    if (id) s.jugadores[id].cartas++;
+    s.turno++;
+    if (s.turno >= s.total) s.estado = "final";
+    else nuevaPregunta(s);
+    return s;
+  });
+}
+
+$("crear").onclick = () => entrar(true);
+$("unirse").onclick = () => entrar(false);
+$("cambiar").onclick = () => ref.transaction(s => { if (s) nuevaPregunta(s); return s; });
 $("empezar").onclick = () => {
-  if (jugadores.length < 2) return alert("Agrega al menos 2 jugadores.");
-  jugadores.forEach(j => j.cartas = 0);
-  turno = jugadas = 0;
-  maximo = jugadores.length * Number($("total").value);
-  mazo = nuevoMazo();
-  mostrar("juego");
-  ronda();
+  if (lista(sala).length < 2) return alert("Se necesitan al menos 2 jugadores.");
+  ref.transaction(s => {
+    if (!s) return s;
+    s.tipo = $("tipo").value;
+    s.total = lista(s).length * Number($("porJugador").value);
+    s.turno = 0;
+    s.estado = "juego";
+    Object.values(s.jugadores).forEach(j => j.cartas = 0);
+    nuevaPregunta(s);
+    return s;
+  });
 };
-$("otra").onclick = () => mostrar("inicio");
+$("otra").onclick = () => ref.update({ estado: "espera" });
 </script>
 </body>
 </html>
